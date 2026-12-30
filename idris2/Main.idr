@@ -81,6 +81,66 @@ allDaysOk : (Prelude.all Prelude.Basics.id Main.checkDays) = True
 allDaysOk = Refl
 
 
+data Tree a = Leaf a
+              | Node (Tree a) (Tree a)
+
+Functor Tree where
+    map f (Leaf x)   = Leaf (f x)
+    map f (Node l r) = Node (map f l) (map f r)                              
+
+--mapId : {a : Type} -> (t : Tree a) -> map id t = t
+mapId : (t : Tree a) -> map Prelude.Basics.id t = t
+mapId (Leaf x) = Refl
+mapId (Node x y) = rewrite mapId x in 
+                   rewrite mapId y in Refl
+
+-- mapId (Leaf x) = Refl
+-- mapId (Node l r) =
+--     rewrite mapId l in
+--     rewrite mapId r in
+--     Refl
+    
+    
+-- -- composition law : map (f o g) t = map f (map g t)   
+-- -- (f o g)(x)  means f ( g x ) 
+-- -- map (f o g)(x) = map f ( map g x )
+-- -- map  f (g x)) = map f ( map g x )
+-- 
+-- the dot is function composition , f . g = \x => f ( g x)  
+-- read as f after g 
+mapCompose : (f : b -> c) ->
+             (g : a -> b) ->
+             (t : Tree a) ->
+             map (f . g) t = map f (map g t)
+
+mapCompose f g (Leaf x) = Refl
+
+mapCompose f g (Node x y) = rewrite mapCompose f g x in 
+                            rewrite mapCompose f g y in 
+                            Refl
+
+{-
+Proof by structural induction on a recursive datatype                                                         
+Consider the mathematical structure:
+1. Prove \(P(Leaf\ x)\) for every x.
+2. Assuming \(P(x)\) and \(P(y)\), prove \(P(Node\ x\ y)\).
+That establishes \(P(t)\) for every finite tree.
+-}
+
+-- 
+-- mapCompose f g (Leaf x) = Refl
+-- 
+-- mapCompose f g (Node l r) =
+--     rewrite mapCompose f g l in
+--     rewrite mapCompose f g r in
+--     Refl
+    
+        
+                
+    
+    
+
+
 
 
 

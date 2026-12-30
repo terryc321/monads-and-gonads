@@ -7,6 +7,74 @@ We will be using haskell extensively as its the most natural scenario where one 
 
 Material using to learn monads is from 'Haskell Programming from First Principles (Christopher Allen, Julie Moronuki)'.
 
+# Functors
+
+Here is our tree datatype .
+
+```
+data Tree a = 
+   Leaf a 
+   | Node (Tree a) (Tree a)
+   
+instance Eq a => Eq (Tree a) where
+  Leaf x   == Leaf y   = x == y
+  Node l r == Node u v = l == u && r == v
+  _        == _        = False
+  
+instance Show a => Show (Tree a) where
+  show (Leaf x)   = "Leaf " ++ show x
+  show (Node l r) = "Node (" ++ show l ++ ") (" ++ show r ++ ")"
+  
+instance Functor Tree where
+  fmap f (Leaf x) = Leaf (f x)
+  fmap f (Node l r) = Node (fmap f l) (fmap f r)
+```
+
+We must be absolutely sure the Functor definition provided for the datatype satisfies the Functor conditions, it does not create a copies of any part of the tree.
+
+functor has to satisfy two rules 
+
+```
+-- Law 1: Identity
+fmap id x == id x
+
+-- Law 2: Composition
+fmap (f . g) x == (fmap f . fmap g) x
+```
+
+for our tree datatype this consists of proving both laws , they are independent of each other.
+
+```
+data Tree a = Leaf a
+              | Node (Tree a) (Tree a)
+
+Functor Tree where
+    map f (Leaf x)   = Leaf (f x)
+    map f (Node l r) = Node (map f l) (map f r)
+
+-- make the t explicit because we are going to destructure t 
+-- mapId : {a : Type} -> (t : Tree a) -> map id t = t
+
+-- proof for Law 1 : Identity law of functors
+mapId : (t : Tree a) -> map Prelude.Basics.id t = t
+mapId (Leaf x) = Refl
+mapId (Node x y) = rewrite mapId x in 
+                   rewrite mapId y in Refl
+
+-- proof for Law 2 : Composition law of functors
+mapCompose : (f : b -> c) ->
+             (g : a -> b) ->
+             (t : Tree a) ->
+             map (f . g) t = map f (map g t)
+
+mapCompose f g (Leaf x) = Refl
+
+mapCompose f g (Node x y) = rewrite mapCompose f g x in 
+                            rewrite mapCompose f g y in 
+                            Refl
+```
+
+
 # Pragmas
 
 Haskell language can be completely altered using Pragmas, these are extremely helpful in 
