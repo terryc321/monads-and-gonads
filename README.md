@@ -7,15 +7,49 @@ We will be using haskell extensively as its the most natural scenario where one 
 
 Material using to learn monads is from 'Haskell Programming from First Principles (Christopher Allen, Julie Moronuki)'.
 
-# Starting a project
+# Pragmas
+
+Haskell language can be completely altered using Pragmas, these are extremely helpful in 
+
+Pragmas come before module Main(main) where clause 
+
+## Multiline strings *broken*
+
+Since:  9.12.1
 
 ```
-> mkdir your-project-directory
+LANGUAGE MultilineStrings 
+unfortunately we cannot have nice things , ghc 9.10.3 does not support multilineStrings !
+choice lose haskell language server OR have multiline strings ?!?? REALLY??
 
-> cd your-project-directory
-
-> cabal init --interactive
+{-# LANGUAGE MultilineStrings #-}
+module Main (main) where
+import Data.Text (Text)
+mystring :: Text = """
+this is a multiline string
+second line 
+third line
+last line (fourth line)"""
 ```
+
+
+## OverloadedStrings 
+
+```
+ghci > :set -XOverloadedStrings
+
+or in code at VERY TOP of file
+
+{-# LANGUAGE OverloadedStrings #-}
+module Main (main) where
+import Data.Text (Text)
+mystring :: Text = "hello"
+
+ghci> :t mystring
+mystring :: Text
+
+```
+
 
 # Types
 
@@ -23,7 +57,219 @@ Some interaction with ghci repl prompt , we can ask what is the type of a thing
 
 ```
 > :t 3
+3 :: Num a => a
 
+says 3 is a number , it selects most general type of number , in this case the Num type class
+
+-- fixnum int
+:t (3 :: Int)
+> Int
+
+-- some floating point values
+:t (3 :: Float)
+> Float
+
+:t (3 :: Double)
+> Double
+
+-- a big integer
+:t (3 :: Integer)
+> Integer
+
+-- we cannot mix types freely , no numeric tower ?!??
+λ> let mixed = (3 : Int) * (99 : Integer)
+
+<interactive>:46:18-20: error: [GHC-01928]
+    • Illegal term-level use of the type constructor ‘Int’
+    • imported from ‘Prelude’ at src/MyLib.hs:1:8-12
+      (and originally defined in ‘ghc-prim-0.12.0:GHC.Types’)
+    • In the second argument of ‘(:)’, namely ‘Int’
+      In the first argument of ‘(*)’, namely ‘(3 : Int)’
+      In the expression: (3 : Int) * (99 : Integer)
+
+-- a string , a highly inefficient linked list of characters
+:t "hello"
+> String
+
+:t 'a'
+> Char
+
+String is [Char] a linked list of Char type
+What people use instead in practice
+    Data.Text: UTF-16/UTF-8-backed text (modern text uses UTF-8 internally) designed for human text, Unicode, and slicing/streaming.
+    Data.ByteString: Packed raw bytes (Word8 arrays) for binary protocols, wire formats, or ASCII-heavy I/O where you don't want Unicode decoding overhead.
+
+```
+
+## fromInteger
+
+```
+fromInteger :: Num a => Integer -> a
+  	-- Identifier defined in ‘ghc-internal-9.1003.0:GHC.Internal.Num’
+-- | Conversion from an 'Integer'.
+-- An integer literal represents the application of the function
+-- 'fromInteger' to the appropriate value of type 'Integer',
+-- so such literals have type @('Num' a) => a@.
+```
+
+# Type classes 
+
+
+## Eq typeclass
+
+we can define how our datatype behaves on Eq test , are they equal to each other ?
+
+```
+data DayOfWeek =
+    Mon | Tue | Weds | Thu | Fri | Sat | Sun
+
+is monday the same as monday ? haskell uses `==` to mean same as.
+
+λ> Mon == Mon
+<interactive>:32:5-6: error: [GHC-39999]
+    • No instance for ‘Eq DayOfWeek’ arising from a use of ‘==’
+    • In the expression: Mon == Mon
+      In an equation for ‘it’: it = Mon == Mon
+
+λ> :t (==)
+(==) :: Eq a => a -> a -> Bool
+
+we can see that haskell does not know about comparing DayOfWeek , lets give it an instance of 
+Eq for DayOfWeek
+
+Lets now define equality 
+
+-- careful with indentation or haskell will think redefining (==) equality operator itself
+instance Eq DayOfWeek where
+   (==) Mon Mon = True
+   (==) Tue Tue = True
+   (==) Weds Weds = True
+   (==) Thu Thu = True
+   (==) Fri Fri = True
+   (==) Sat Sat = True
+   (==) Sun Sun = True
+   (==) _ _ = False
+
+Mon == Mon
+True
+
+Mon == Tue
+False
+
+```
+
+compared to fsharp
+
+```
+type Day = Mon | Tue | Wed | Thur | Fri | Sat | Sun 
+
+Mon = Mon 
+
+Mon = Tue 
+
+```
+
+## Functor typeclass
+
+```
+λ> :doc Functor
+Functor :: (* -> *) -> Constraint
+  	-- Class defined in ‘ghc-internal-9.1003.0:GHC.Internal.Base’
+{-| A type @f@ is a Functor if it provides a function @fmap@ which, given any types @a@ and @b@
+lets you apply any function from @(a -> b)@ to turn an @f a@ into an @f b@, preserving the
+structure of @f@. Furthermore @f@ needs to adhere to the following:
+
+[Identity]    @'fmap' 'id' == 'id'@
+[Composition] @'fmap' (f . g) == 'fmap' f . 'fmap' g@
+
+Note, that the second law follows from the free theorem of the type 'fmap' and
+the first law, so you need only check that the former condition holds.
+See these articles by <https://www.schoolofhaskell.com/user/edwardk/snippets/fmap School of Haskell> or
+<https://github.com/quchen/articles/blob/master/second_functor_law.md David Luposchainsky>
+for an explanation.
+-}
+
+page 963 chapter 16 functors
+
+fmap (+1) (Just 5)                                      => Just 6
+fmap (++ "Esq") ("alpha","charlie")                     => ("alpha","charlieEsq")
+                                     fmap (/ 10) (4, 5) => (4,0.5)
+
+
+
+
+
+```
+
+
+## Num typeclass
+
+```
+> :doc Num
+Num :: * -> Constraint
+  	-- Class defined in ‘ghc-internal-9.1003.0:GHC.Internal.Num’
+-- | Basic numeric class.
+--
+-- The Haskell Report defines no laws for 'Num'. However, @('+')@ and @('*')@ are
+-- customarily expected to define a ring and have the following properties:
+--
+-- [__Associativity of @('+')@__]: @(x + y) + z@ = @x + (y + z)@
+-- [__Commutativity of @('+')@__]: @x + y@ = @y + x@
+-- [__@'fromInteger' 0@ is the additive identity__]: @x + fromInteger 0@ = @x@
+-- [__'negate' gives the additive inverse__]: @x + negate x@ = @fromInteger 0@
+-- [__Associativity of @('*')@__]: @(x * y) * z@ = @x * (y * z)@
+-- [__@'fromInteger' 1@ is the multiplicative identity__]:
+-- @x * fromInteger 1@ = @x@ and @fromInteger 1 * x@ = @x@
+-- [__Distributivity of @('*')@ with respect to @('+')@__]:
+-- @a * (b + c)@ = @(a * b) + (a * c)@ and @(b + c) * a@ = @(b * a) + (c * a)@
+-- [__Coherence with 'toInteger'__]: if the type also implements 'GHC.Real.Integral', then
+-- 'fromInteger' is a left inverse for 'GHC.Internal.Real.toInteger', i.e. @fromInteger (toInteger i) == i@
+--
+-- Note that it /isn't/ customarily expected that a type instance of both 'Num'
+-- and 'Ord' implement an ordered ring. Indeed, in @base@ only 'Integer' and
+-- 'Data.Ratio.Rational' do.
+```
+
+## Ord typeclass 
+
+```
+> :doc Ord
+Ord :: * -> Constraint
+  	-- Class defined in ‘ghc-prim-0.12.0:GHC.Classes’
+-- | The 'Ord' class is used for totally ordered datatypes.
+--
+-- Instances of 'Ord' can be derived for any user-defined datatype whose
+-- constituent types are in 'Ord'. The declared order of the constructors in
+-- the data declaration determines the ordering in derived 'Ord' instances. The
+-- 'Ordering' datatype allows a single comparison to determine the precise
+-- ordering of two objects.
+--
+-- 'Ord', as defined by the Haskell report, implements a total order and has the
+-- following properties:
+--
+-- [__Comparability__]: @x <= y || y <= x@ = 'True'
+-- [__Transitivity__]: if @x <= y && y <= z@ = 'True', then @x <= z@ = 'True'
+-- [__Reflexivity__]: @x <= x@ = 'True'
+-- [__Antisymmetry__]: if @x <= y && y <= x@ = 'True', then @x == y@ = 'True'
+--
+-- The following operator interactions are expected to hold:
+--
+-- 1. @x >= y@ = @y <= x@
+-- 2. @x < y@ = @x <= y && x /= y@
+-- 3. @x > y@ = @y < x@
+-- 4. @x < y@ = @compare x y == LT@
+-- 5. @x > y@ = @compare x y == GT@
+-- 6. @x == y@ = @compare x y == EQ@
+-- 7. @min x y == if x <= y then x else y@ = 'True'
+-- 8. @max x y == if x >= y then x else y@ = 'True'
+--
+-- Note that (7.) and (8.) do /not/ require 'min' and 'max' to return either of
+-- their arguments. The result is merely required to /equal/ one of the
+-- arguments in terms of '(==)'.
+--
+-- Minimal complete definition: either 'compare' or '<='.
+-- Using 'compare' can be more efficient for complex types.
+--
 
 ```
 
@@ -126,29 +372,15 @@ The Glorious Glasgow Haskell Compilation System, version 9.10.3
 
 We will choose cabal as the package manager, the other main option is Stack which is more curated, but not hit library incompatibility as yet.
 
-
-### gitignore
-
-gitignore file to prevent saving a previous binary build , it serves no purpose
+### Starting a project
 
 ```
-.gitignore
+> mkdir your-project-directory
 
-# Cabal build artifacts and local state
-dist-newstyle/
-.ghc.environment.*
-cabal.project.local*
+> cd your-project-directory
 
-# Emacs backup, auto-save, and lock files
-*~
-\#*\#
-.\#*
+> cabal init --interactive
 
-# Compiled Haskell artifacts (if you ever run ghc directly)
-*.o
-*.hi
-*.dyn_o
-*.dyn_hi
 ```
 
 ### chap05-types.cabal config
@@ -315,6 +547,63 @@ test-suite chap05-types-test
 
 We will not use Stack package manager here.
 
+## Git
 
+### gitignore
+
+gitignore file to prevent saving a previous binary build , it serves no purpose
+
+```
+.gitignore
+
+# Cabal build artifacts and local state
+dist-newstyle/
+.ghc.environment.*
+cabal.project.local*
+
+# Emacs backup, auto-save, and lock files
+*~
+\#*\#
+.\#*
+
+# Compiled Haskell artifacts (if you ever run ghc directly)
+*.o
+*.hi
+*.dyn_o
+*.dyn_hi
+```
+
+## Literate haskell
+
+### Expand.hs 
+
+Since ghc -e can evaluate any expression in the context of a .lhs file, you can write a tiny standalone Haskell script that scans your document for a custom marker (like {{expr}}), runs ghc -e against your file, and writes out the expanded Markdown
+
+In your doc.lhs file, you write normal Literate Haskell (> ...) alongside Markdown prose, and drop {{2 + 2}} or {{myFunc "test"}} wherever you want the evaluated result injected.
+
+
+```
+-- Expand.hs (run with: runghc Expand.hs doc.lhs > README.md)
+import System.Environment (getArgs)
+import System.Process (readProcess)
+import Data.List (isPrefixOf)
+
+main :: IO ()
+main = do
+  [file] <- getArgs
+  content <- readFile file
+  out <- expand file content
+  putStr out
+
+expand :: FilePath -> String -> IO String
+expand _ [] = return []
+expand file s
+  | "{{" `isPrefixOf` s = do
+      let (expr, rest) = break (== '}') (drop 2 s)
+      val <- readProcess "ghc" ["-v0", "-e", expr, file] ""
+      more <- expand file (drop 2 rest)
+      return (init val ++ more) -- init strips trailing newline
+  | otherwise = (head s :) <$> expand file (tail s)
+```
 
 
