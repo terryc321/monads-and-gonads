@@ -29,6 +29,7 @@ instance Eq DayOfWeek where
 
 
 
+
 main :: IO ()
 main = do
   putStrLn "Hello, Haskell!"
