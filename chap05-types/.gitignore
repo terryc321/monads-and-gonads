@@ -1,0 +1,16 @@
+# Cabal build artifacts and local state
+dist-newstyle/
+.ghc.environment.*
+cabal.project.local*
+
+# Emacs backup, auto-save, and lock files
+*~
+\#*\#
+.\#*
+
+# Compiled Haskell artifacts (if you ever run ghc directly)
+*.o
+*.hi
+*.dyn_o
+*.dyn_hi
+
